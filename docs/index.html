@@ -140,6 +140,7 @@ const COLS=[
  {k:'sec',t:'Sector',cls:'l sec-col'},
  {k:'px',t:'Price'},
  {k:'mc',t:'Mkt $m',n:1},
+ {k:'sga',t:'SG&amp;A/GP',n:1,ti:'SG&A as a share of gross profit, latest annual accounts (Yahoo). 0.30 = 30p of each £1 of gross profit goes on SG&A. Compare within a sector only: real estate, mining and energy put running costs in cost of sales, so they read low. * = no SG&A line, so opex minus R&D is used (reads higher). Blank = no gross profit (banks, insurers, trusts) or no data. R&D is not included.'},
  {k:'m12_1',t:'12-1 %',n:1,col:1},
  {k:'k',t:'K 1y',n:1},
  {k:'k3',t:'K 3y',n:1,col:1},
@@ -299,7 +300,8 @@ function render(){
   view.sort((a,b)=>{
     let x=a[sortK],y=b[sortK];
     if(typeof x==='boolean'){x=x?1:0;y=y?1:0;}
-    if(x===null||x===undefined)x=-1e18; if(y===null||y===undefined)y=-1e18;
+    const xn=x===null||x===undefined, yn=y===null||y===undefined;   // blanks sort last both ways
+    if(xn||yn)return xn===yn?0:(xn?1:-1);
     if(typeof x==='string')return sortAsc?(''+x).localeCompare(y):(''+y).localeCompare(x);
     return sortAsc?x-y:y-x;
   });
@@ -324,6 +326,7 @@ function render(){
       if(c.k==='k'){const w=r.k===null?0:Math.max(0,Math.min(60,r.k))/60*34;
         return `<td class="k-cell">${fmt(r.k)}${r.k>0?`<span class="scalebar" style="width:${w}px"></span>`:''}</td>`;}
       if(c.k==='kn'||c.k==='k3n'||c.k==='k5n')return `<td>${fmt(r[c.k],2)}</td>`;
+      if(c.k==='sga')return `<td title="${r.sgaa==null?'':'4-year average '+r.sgaa.toFixed(2)}${r.sgo?' (opex minus R&D, no SG&A line)':''}">${fmt(r.sga,2)}${r.sgo?'<span class="muted">*</span>':''}</td>`;
       const v=r[c.k];
       const klass=c.col?sign(v):'';
       return `<td class="${klass}">${fmt(v,c.k==='m12_1'||c.k==='m1'?1:1)}</td>`;

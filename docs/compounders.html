@@ -125,7 +125,7 @@ const TABS=[
  {id:'cons',label:'Consistency (across horizons)', desc:'<b>Is it steady-and-high at EVERY horizon, not just one?</b> Shows the avg-K profile (10-50y) plus <b>Mean</b> and <b>Consistency = Mean − SD</b> of avg-K (high mean AND low scatter scores high). Use <b>Consistency over</b> to pick the lookback: <b>last 20y / last 30y</b> grade every name on the SAME ladder (fair like-for-like, so a 50y name is not punished for an ancient rough patch a 20y name simply lacks the data to show); <b>full history</b> judges each name on its own whole life (uneven, not cross-comparable). KO scores below JNJ/PG: higher near-term K but it fades at 30-50y while they stay flat.'},
 ];
 let DATA=[], metric='k', sortKey='c20', asc=false, WG=0.5, CONSSPAN='20', curCols=[];
-const IDF=['rank','t','name','ctry','sec','px','mc','hy'];
+const IDF=['rank','t','name','ctry','sec','px','mc','hy','sga'];
 
 const num=v=>v===null||v===undefined||v===''?null:+v;
 const r1=v=>Math.round(v*10)/10, r2=v=>Math.round(v*100)/100;
@@ -202,7 +202,8 @@ function buildHead(){
     +`<th class="l nm" data-key="ctry">Ctry<span class="ar"></span></th>`
     +`<th class="l nm" data-key="sec">Sector<span class="ar"></span></th>`
     +`<th data-key="px">Price<span class="ar"></span></th>`
-    +`<th data-key="mc">Mkt $m<span class="ar"></span></th>`;
+    +`<th data-key="mc">Mkt $m<span class="ar"></span></th>`
+    +`<th data-key="sga" title="SG&amp;A as a share of gross profit, latest annual accounts. Compare within a sector only. * = opex minus R&amp;D fallback (reads higher). Blank = no gross profit or no data.">SG&amp;A/GP<span class="ar"></span></th>`;
   const mc=curCols.map(c=>`<th data-key="${c.key}">${c.label}<span class="ar"></span></th>`).join('');
   document.getElementById('hr').innerHTML=id+extra+mc;
   document.querySelectorAll('#hr th').forEach(th=>th.onclick=()=>{
@@ -229,8 +230,9 @@ function paint(){          // filter/sort/weight change: recompute values + body
   let view=DATA.filter(passes);
   view.sort((a,b)=>{
     let x=valueFor(a,sortKey), y=valueFor(b,sortKey);
+    const xn=x===null||x===undefined, yn=y===null||y===undefined;   // blanks sort last both ways
+    if(xn||yn)return xn===yn?0:(xn?1:-1);
     if(typeof x==='string')return asc?(''+x).localeCompare(y):(''+y).localeCompare(x);
-    if(x===null||x===undefined)x=-1e18; if(y===null||y===undefined)y=-1e18;
     return asc?x-y:y-x;
   });
   const cmax={}; curCols.forEach(c=>{cmax[c.key]=Math.max(1,...view.map(r=>{const v=c.val(r);return v&&v>0?v:0;}));});
@@ -246,7 +248,8 @@ function paint(){          // filter/sort/weight change: recompute values + body
       +`<td class="l"><span class="ctry">${r.ctry}</span></td>`
       +`<td class="l nm">${r.sec||''}</td>`
       +`<td>${fmt(r.px,2)}<span class="muted" style="font-size:9px"> ${cs}</span></td>`
-      +`<td>${r.mc==null?'<span class="muted">&middot;</span>':(r.mc>=1000?(r.mc/1000).toFixed(1)+'k':fmt(r.mc,0))}</td>`;
+      +`<td>${r.mc==null?'<span class="muted">&middot;</span>':(r.mc>=1000?(r.mc/1000).toFixed(1)+'k':fmt(r.mc,0))}</td>`
+      +`<td>${fmt(r.sga,2)}${r.sgo?'<span class="muted">*</span>':''}</td>`;
     cells+=curCols.map(c=>{
       const v=c.val(r);
       if(v===null||v===undefined)return `<td><span class="muted">&middot;</span></td>`;
